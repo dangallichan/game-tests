@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <!-- code generated for D. Gallichan by Claude, date: 23/11/26 -->
+<!-- 29/11/26: final 10 s countdown with pips instead of speed-up; no pinch zoom -->
 <!-- updated 24/11/26: faster brush, four car-themed soundtracks; 25/11/26: choose your car, brush handle points across the mouth, roadster driver faces forwards -->
 <!-- Toothbrush Road Trip: classic toy-car version of the 2-minute toothbrush timer (ages ~3-6). Single self-contained file. -->
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#F6EFE2">
@@ -113,6 +114,14 @@
   /* countdown traffic light */
   #lights { position: absolute; inset: 0; display: none; place-items: center; pointer-events: none; }
   #lights.on { display: grid; }
+  #final {
+    position: absolute; left: 0; right: 0; top: 0; text-align: center; pointer-events: none; display: none;
+    font-size: min(24vmin, 210px); font-weight: 700; line-height: 1; color: var(--red);
+    text-shadow: 0 1vmin 0 var(--red-deep), 0 0 2vmin #fff, 0 0 5vmin rgba(255,255,255,.9);
+  }
+  #final.on { display: block; }
+  #final.bump { animation: finalBump .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes finalBump { 0% { transform: scale(.4); opacity: 0; } 40% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
   .traffic { background: #2B2A3A; border-radius: 5vmin; padding: 3vmin; display: flex; flex-direction: column; gap: 2.4vmin; box-shadow: 0 1.4vmin 0 #15141F; }
   .lamp { width: 15vmin; height: 15vmin; min-width: 60px; min-height: 60px; border-radius: 50%; background: #45434F; transition: background .1s, box-shadow .1s; }
   .lamp.r.on { background: #FF4D4D; box-shadow: 0 0 5vmin #FF4D4D; }
@@ -265,6 +274,7 @@
         </g>
       </g>
     </svg>
+    <div id="final"></div>
     <div id="lights"><div class="traffic"><div class="lamp r"></div><div class="lamp a"></div><div class="lamp g"></div></div></div>
   </div>
 
@@ -915,9 +925,31 @@ function tick() {
   setCarProgress(t / run.T);
   const rem = Math.ceil((run.T - t) / 1000);
   $('#timeLabel').textContent = Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0');
-  const fast = run.T - t < 15000;
-  if (fast !== music.fast) { music.fast = fast; engineFast(fast); }
+  const remain = run.T - t;
+  if (remain <= 10600 && !run.cd) { run.cd = true; music.stop(); run.pips = schedulePips(performance.now() + remain); }
+  if (remain <= 10000) {
+    const n = Math.ceil(remain / 1000);
+    if (n !== run.lastN) { run.lastN = n; const f = $('#final'); f.textContent = n; f.classList.add('on'); f.classList.remove('bump'); void f.offsetWidth; f.classList.add('bump'); }
+  }
 }
+
+// gentle "pips" for the last 10 seconds: one per second, higher for 3-2-1, then a long one at zero
+function schedulePips(endPerf) {
+  if (!ac) return [];
+  const end = ac.currentTime + (endPerf - performance.now()) / 1000, nodes = [];
+  const pip = (t, f, d, v) => {
+    if (t < ac.currentTime) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.006);
+    g.gain.setValueAtTime(v, t + d - 0.03); g.gain.linearRampToValueAtTime(0, t + d);
+    o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + 0.05); nodes.push(o);
+  };
+  for (let k = 10; k >= 1; k--) pip(end - k, k <= 3 ? 1047 : 880, 0.1, k <= 3 ? 0.16 : 0.12);
+  pip(end, 1319, 0.6, 0.15);
+  return nodes;
+}
+function stopPips() { if (run && run.pips) run.pips.forEach(o => { try { o.stop(); } catch (e) {} }); $('#final').classList.remove('on'); }
 
 function finish() {
   for (let z = 0; z < 3; z++) completeZone(z, true);
@@ -925,7 +957,8 @@ function finish() {
   run.done = true;
   clearInterval(tickTimer);
   music.stop();
-  sfx.fanfare();
+  $('#final').classList.remove('on');
+  setTimeout(() => sfx.fanfare(), 550);
   releaseWake();
   $('#timeLabel').textContent = '0:00';
   $('#hl').classList.remove('on');
@@ -949,6 +982,7 @@ function finish() {
 
 function stopBrushing() {
   clearTimeout(cdTimer); clearInterval(tickTimer);
+  stopPips();
   $('#lights').classList.remove('on');
   $('#road').classList.remove('moving');
   music.stop(); engineStop(); releaseWake();
@@ -1100,6 +1134,11 @@ $('#paintBtn').onclick = () => chooseCar({ color: true });
 paintCar('#startCar', nextCar);
 paintCar('#garageIcon', { type: 'mini', color: '#D7263D' });
 paintCar('#garageIcon2', { type: 'mini', color: '#D7263D' });
+// ---------- no pinch / double-tap zoom (added 29/11/26) ----------
+// iOS Safari ignores user-scalable=no, so also cancel its gesture events and multi-finger moves
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+// (double-tap zoom is already blocked by touch-action: manipulation in the CSS, which still allows quick repeat taps)
 updateBadge();
 </script>
 </body>

@@ -4,7 +4,7 @@
 <!-- code generated for D. Gallichan by Claude, date: 23/11/26 (sounds softened same day) -->
 <!-- Sugar Bug Rescue: a 2-minute toothbrush timer for children aged about 3-6. Single self-contained file. -->
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#E9F7FF">
@@ -783,6 +783,11 @@ $('#backBtn').onclick = () => { updateBadge(); show('start'); };
 document.addEventListener('keydown', e => {
   if ((e.code === 'Space' || e.code === 'Enter') && current === 'start' && !$('#menu').classList.contains('on')) { e.preventDefault(); startBrushing(); }
 });
+// ---------- no pinch / double-tap zoom (added 29/11/26) ----------
+// iOS Safari ignores user-scalable=no, so also cancel its gesture events and multi-finger moves
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+// (double-tap zoom is already blocked by touch-action: manipulation in the CSS, which still allows quick repeat taps)
 updateBadge();
 </script>
 </body>
