@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- code generated for D. Gallichan by Claude, date: 24/11/26 (26/11/26: random scenes, turquoise bugs, final 10 s countdown with pips; choose your unicorn, who walks a rainbow while you brush) -->
+<!-- code generated for D. Gallichan by Claude, date: 24/11/26 (26/11/26: random scenes, turquoise bugs, final 10 s countdown with pips; choose your unicorn, who walks a rainbow while you brush; 29/11/26: rainbow toothbrush) -->
 <!-- Sugar Bug Rescue 2: unicorn & rainbow-heart version of the 2-minute toothbrush timer (ages ~3-6), with four soundtracks. Single self-contained file. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -270,6 +270,7 @@
       <stop offset="0" stop-color="#FF5E7E"/><stop offset=".2" stop-color="#FFA94D"/><stop offset=".4" stop-color="#FFE066"/>
       <stop offset=".6" stop-color="#7ED957"/><stop offset=".8" stop-color="#5EB8FF"/><stop offset="1" stop-color="#B07CFF"/>
     </linearGradient>
+    <linearGradient id="rainbowBrush" x1="0" y1="0" x2="1" y2="0"><stop offset="0.000" stop-color="#FF5E7E"/><stop offset="0.143" stop-color="#FF5E7E"/><stop offset="0.143" stop-color="#FFA94D"/><stop offset="0.286" stop-color="#FFA94D"/><stop offset="0.286" stop-color="#FFE066"/><stop offset="0.429" stop-color="#FFE066"/><stop offset="0.429" stop-color="#7ED957"/><stop offset="0.571" stop-color="#7ED957"/><stop offset="0.571" stop-color="#40E0D0"/><stop offset="0.714" stop-color="#40E0D0"/><stop offset="0.714" stop-color="#5EB8FF"/><stop offset="0.857" stop-color="#5EB8FF"/><stop offset="0.857" stop-color="#B07CFF"/><stop offset="1.000" stop-color="#B07CFF"/></linearGradient>
     <symbol id="rheart" viewBox="-4 -4 108 98">
       <path d="M50,85 C20,62 2,45 2,26 C2,12 13,2 27,2 C38,2 46,9 50,17 C54,9 62,2 73,2 C87,2 98,12 98,26 C98,45 80,62 50,85 Z"
             fill="url(#rainbowV)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
@@ -686,7 +687,7 @@ const starPath = s => `M0,${-s} Q${.2*s},${-.2*s} ${s},0 Q${.2*s},${.2*s} 0,${s}
 
 // bristles on the brush head (default: pointing up)
 const gBr = $('#bristles');
-for (let i = 0; i < 7; i++) mk('rect', { x: -25 + i * 7.4, y: -21, width: 5, height: 15, rx: 2, fill: i % 2 ? '#FF8FB1' : '#FFD3E3' }, gBr);
+for (let i = 0; i < 7; i++) mk('rect', { x: -25 + i * 7.4, y: -21, width: 5, height: 15, rx: 2, fill: ['#FF5E7E', '#FFA94D', '#FFE066', '#7ED957', '#40E0D0', '#5EB8FF', '#B07CFF'][i] }, gBr);
 
 // Zones in brushing order: top-left, top-right, bottom-right, bottom-left
 const ZONES = [
@@ -1108,9 +1109,10 @@ function newScene() {
     sv.style.animationDelay = (-rnd(0, 28)).toFixed(1) + 's';
     fl.appendChild(sv);
   }
-  // toothbrush colour
-  const [bc, bd] = pick(BRUSHES), rects = document.querySelectorAll('#brushPos .scrub > rect');
-  rects[0].setAttribute('fill', bc); rects[0].setAttribute('stroke', bd); rects[1].setAttribute('fill', bc); rects[2].setAttribute('stroke', bd);
+  // toothbrush: rainbow handle (outline colour varies)
+  const [, bd] = pick(BRUSHES), rects = document.querySelectorAll('#brushPos .scrub > rect');
+  rects[0].setAttribute('fill', 'url(#rainbowBrush)'); rects[0].setAttribute('stroke', bd);
+  rects[1].setAttribute('fill', '#B07CFF'); rects[2].setAttribute('stroke', bd);
 }
 newScene();
 
