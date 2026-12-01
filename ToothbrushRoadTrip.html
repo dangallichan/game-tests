@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <!-- code generated for D. Gallichan by Claude, date: 23/11/26 -->
+<!-- 01/12/26: separate car-picker screen showing all cars and colours at once -->
 <!-- 29/11/26: final 10 s countdown with pips instead of speed-up; no pinch zoom -->
 <!-- updated 24/11/26: faster brush, four car-themed soundtracks; 25/11/26: choose your car, brush handle points across the mouth, roadster driver faces forwards -->
 <!-- Toothbrush Road Trip: classic toy-car version of the 2-minute toothbrush timer (ages ~3-6). Single self-contained file. -->
@@ -92,6 +93,18 @@
   .play, .round, .track, .bigCar { flex-shrink: 0; }
   #start { gap: 2vmin; }
   #start .bigCar { width: min(46vmin, 400px); cursor: pointer; }
+  /* car picker screen */
+  #chooser { gap: 3vmin; }
+  .carGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 28vmin)); gap: 2.4vmin; }
+  @media (orientation: portrait) { .carGrid { grid-template-columns: repeat(2, minmax(0, 40vw)); } .swatches { max-width: 72vw; } }
+  .carCard { background: #fff; border: none; border-radius: 3vmin; padding: 1.2vmin 2vmin; box-shadow: 0 .8vmin 0 var(--line); cursor: pointer; transition: transform .15s; }
+  .carCard svg { width: 100%; height: auto; overflow: visible; display: block; }
+  .carCard.sel { box-shadow: 0 0 0 .8vmin var(--red); transform: scale(1.05); }
+  .swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 2vmin; max-width: 92vw; }
+  .swatch { width: 9vmin; height: 9vmin; min-width: 44px; min-height: 44px; border-radius: 50%; border: .6vmin solid #fff; box-shadow: 0 .6vmin 0 var(--line); cursor: pointer; padding: 0; transition: transform .15s; }
+  .swatch.sel { box-shadow: 0 0 0 .7vmin var(--red); transform: scale(1.15); }
+  #chooser .play { width: 18vmin; height: 18vmin; min-width: 90px; min-height: 90px; }
+  #start .bigCar { cursor: pointer; }
   .picker { display: flex; align-items: center; gap: 2vmin; flex-shrink: 0; }
   .arrow {
     width: 11vmin; height: 11vmin; min-width: 52px; min-height: 52px; border-radius: 50%; border: none; padding: 0;
@@ -226,18 +239,27 @@
 <!-- ============ START ============ -->
 <section id="start" class="screen on">
   <h1>Toothbrush <span>Road Trip</span></h1>
-  <div class="picker">
-    <button class="arrow" id="carPrev" aria-label="Previous car">◀</button>
-    <svg class="bigCar" id="startCar" viewBox="-6 -70 132 78" aria-label="Your car (tap to change colour)"></svg>
-    <button class="arrow" id="carNext" aria-label="Next car">▶</button>
-  </div>
+  <svg class="bigCar" id="startCar" viewBox="-6 -70 132 78" aria-label="Your car (tap to choose a different one)"></svg>
   <button class="play" id="playBtn" aria-label="Start brushing">
     <svg viewBox="0 0 10 10"><path d="M1 0.5 L9.5 5 L1 9.5 Z" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"/></svg>
   </button>
   <div class="tracks" id="tracks"></div>
   <div class="btnrow">
-    <button class="round" id="paintBtn" aria-label="Change colour">🎨</button>
+    <button class="round" id="paintBtn" aria-label="Choose your car">🎨</button>
     <button class="round" id="garageBtn" aria-label="My garage"><svg id="garageIcon" viewBox="-6 -70 132 78"></svg><span class="badge" id="badge">0</span></button>
+  </div>
+</section>
+
+<!-- ============ CAR PICKER ============ -->
+<section id="chooser" class="screen">
+  <h1>Pick your <span>car</span></h1>
+  <div class="carGrid" id="carGrid"></div>
+  <div class="swatches" id="swatches"></div>
+  <div class="btnrow">
+    <button class="round" id="chooseBack" aria-label="Back">🏠</button>
+    <button class="play" id="chooseGo" aria-label="Start brushing">
+      <svg viewBox="0 0 10 10"><path d="M1 0.5 L9.5 5 L1 9.5 Z" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"/></svg>
+    </button>
   </div>
 </section>
 
@@ -337,7 +359,7 @@
     <button class="wide warn" id="mStop">Stop brushing (no car)</button>
     <button class="wide" id="mClear">Clear garage</button>
     <button class="wide primary" id="mClose">Done</button>
-    <p class="note">The time is split into four equal parts: top left, top right, bottom right, bottom left. The car reaches a chequered flag (with a toot and a chime) each time it's time to move on, and the arrow shows where. Children pick a soundtrack (racing, road trip, country or beach van) with the round music buttons on the start screen; tapping one plays a short preview. Children choose their car on the start screen (arrows change the car; the 🎨 button or tapping the car changes its colour). Each finished brush parks that car in the garage, saved on this device only. The screen is kept awake while brushing where the browser allows it.</p>
+    <p class="note">The time is split into four equal parts: top left, top right, bottom right, bottom left. The car reaches a chequered flag (with a toot and a chime) each time it's time to move on, and the arrow shows where. Children pick a soundtrack (racing, road trip, country or beach van) with the round music buttons on the start screen; tapping one plays a short preview. Children choose their car on the start screen (tapping the car or the 🎨 button opens a picker showing every car and colour; its ▶ starts brushing straight away). Each finished brush parks that car in the garage, saved on this device only. The screen is kept awake while brushing where the browser allows it.</p>
   </div>
 </div>
 
@@ -866,14 +888,33 @@ let run = null, tickTimer = null, cdTimer = null;
 const CAR_TYPE_LIST = Object.keys(CAR_TYPES);
 let nextCar = store.get('crt.car', null);
 if (!nextCar || !CAR_TYPES[nextCar.type] || !CAR_COLOURS.includes(nextCar.color)) nextCar = randomCar();
-function chooseCar(change) {
-  if (change.type !== undefined) nextCar = { ...nextCar, type: CAR_TYPE_LIST[(CAR_TYPE_LIST.indexOf(nextCar.type) + change.type + CAR_TYPE_LIST.length) % CAR_TYPE_LIST.length] };
-  if (change.color) nextCar = { ...nextCar, color: CAR_COLOURS[(CAR_COLOURS.indexOf(nextCar.color) + 1) % CAR_COLOURS.length] };
-  store.set('crt.car', nextCar);
-  paintCar('#startCar', nextCar);
-  const sc = $('#startCar'); sc.classList.remove('carPop'); void sc.getBoundingClientRect(); sc.classList.add('carPop');
-  ensureAudio(); if (ac) horn(ac.currentTime);
+function renderChooser() {
+  const grid = $('#carGrid'); grid.innerHTML = '';
+  CAR_TYPE_LIST.forEach(type => {
+    const b = document.createElement('button');
+    b.className = 'carCard' + (type === nextCar.type ? ' sel' : '');
+    b.setAttribute('aria-label', type);
+    const sv = mk('svg', { viewBox: '-6 -70 132 78' }); drawCar(sv, type, nextCar.color, false); b.appendChild(sv);
+    b.onclick = () => pickCar({ type });
+    grid.appendChild(b);
+  });
+  const sw = $('#swatches'); sw.innerHTML = '';
+  CAR_COLOURS.forEach(color => {
+    const b = document.createElement('button');
+    b.className = 'swatch' + (color === nextCar.color ? ' sel' : '');
+    b.style.background = color; b.setAttribute('aria-label', 'colour ' + color);
+    b.onclick = () => pickCar({ color });
+    sw.appendChild(b);
+  });
 }
+function pickCar(change) {
+  nextCar = { ...nextCar, ...change };
+  store.set('crt.car', nextCar);
+  renderChooser();
+  ensureAudio(); if (ac) voice(change.type ? 523 : 659, ac.currentTime, 0.18, { vol: 0.08 });
+}
+function openChooser() { renderChooser(); show('chooser'); }
+function closeChooser() { paintCar('#startCar', nextCar); show('start'); }
 
 function startBrushing() {
   ensureAudio();
@@ -1127,10 +1168,10 @@ function renderTracks() {
   });
 }
 renderTracks();
-$('#carPrev').onclick = () => chooseCar({ type: -1 });
-$('#carNext').onclick = () => chooseCar({ type: 1 });
-$('#startCar').onclick = () => chooseCar({ color: true });
-$('#paintBtn').onclick = () => chooseCar({ color: true });
+$('#startCar').onclick = openChooser;
+$('#paintBtn').onclick = openChooser;
+$('#chooseBack').onclick = closeChooser;
+$('#chooseGo').onclick = () => { paintCar('#startCar', nextCar); startBrushing(); };
 paintCar('#startCar', nextCar);
 paintCar('#garageIcon', { type: 'mini', color: '#D7263D' });
 paintCar('#garageIcon2', { type: 'mini', color: '#D7263D' });
