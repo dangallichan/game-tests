@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <!-- code generated for D. Gallichan by Claude, date: 07/12/26 -->
-<!-- Original colour scheme: colour-codes vowel sounds, r-controlled sounds, silent letters and tricky bits. Not affiliated with any commercial phonics scheme. -->
+<!-- Colour-codes vowel sounds, silent letters and tricky bits. Includes a Monster Phonics-style palette for private testing at home; not affiliated with or endorsed by Monster Phonics. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -64,7 +64,7 @@
   .keygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
   .key { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: #fff; }
   .key input[type=color] { width: 40px; height: 40px; border: none; padding: 0; background: none; border-radius: 10px; flex-shrink: 0; }
-  .key .kn { font-family: var(--read); font-weight: 700; font-size: 24px; min-width: 64px; }
+  .key .kn { font-family: var(--read); font-weight: 700; font-size: 24px; min-width: 64px; flex-shrink: 0; }
   .key .ke { font-size: 14px; color: var(--ink-soft); line-height: 1.25; }
   .key .sw { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center; font-family: var(--read); font-weight: 700; font-size: 22px; }
 
@@ -115,6 +115,16 @@
   #pop .prow button { flex: 1; height: 44px; border-radius: 12px; border: none; background: #F6F1E6; font-size: 15px; font-weight: 600; }
   #scrim { position: fixed; inset: 0; z-index: 19; display: none; }
   #scrim.on { display: block; }
+
+  .schemes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  /* Monster-style scheme: white silent letters (outlined), gold tricky letters, yellow outlined for contrast */
+  body.mp { --gold: #C9971C; }
+  body.mp .g.S { color: #fff !important; -webkit-text-stroke: .045em var(--ink); paint-order: stroke fill; }
+  body.mp .g.T { color: var(--gold) !important; background: none; box-shadow: none; -webkit-text-stroke: .02em rgba(60,40,0,.45); paint-order: stroke fill; }
+  body.mp .g[style*="--cI"] { -webkit-text-stroke: .025em rgba(90,70,0,.5); paint-order: stroke fill; }
+  body.mp #out.sb .g.T::after { background: var(--gold); }
+  .key .sw.g { cursor: default; }
+  #out { background: var(--card); }
 
   footer { max-width: 1200px; margin: 12px auto 0; color: var(--ink-soft); font-size: 13px; text-align: center; }
 
@@ -179,7 +189,8 @@ const CATS = [
   { k: 'E', name: 'ee',  ex: 'tree · sea · key · happy',    col: '#2A9D3F' },
   { k: 'I', name: 'igh', ex: 'night · pie · kite · my',     col: '#7B2CBF' },
   { k: 'O', name: 'oa',  ex: 'boat · snow · bone · go',     col: '#1E88E5' },
-  { k: 'U', name: 'oo',  ex: 'moon · blue · new · flute',   col: '#0A9396' },
+  { k: 'U', name: 'oo',  ex: 'moon · blue · flute · grew',  col: '#0A9396' },
+  { k: 'J', name: 'yoo', ex: 'cute · few · rescue · music', col: '#0E6E8C' },
   { k: 'u', name: 'oo',  ex: 'short oo: book · good · put', col: '#8D5524' },
   { k: 'R', name: 'ar',  ex: 'car · park · half',           col: '#D62828' },
   { k: 'W', name: 'or',  ex: 'fork · saw · door · ball',    col: '#C2185B' },
@@ -189,6 +200,29 @@ const CATS = [
   { k: 'Z', name: 'air', ex: 'chair · bear · care · there', col: '#F06292' },
   { k: 'Q', name: 'ear', ex: 'ear · deer · here',           col: '#546E7A' },
 ];
+// Colour schemes. Categories a scheme doesn't list are shown in plain black.
+const SCHEMES = {
+  mp: {
+    label: 'Monster Phonics colours', paper: '#FFFFFF',
+    groups: [
+      { k: 'A', name: 'red',    ex: 'long a: rain · play · cake · eight',  col: '#E2231A' },
+      { k: 'E', name: 'green',  ex: 'long e: tree · sea · happy · he',     col: '#2E9F45' },
+      { k: 'I', name: 'yellow', ex: 'long i: night · pie · kite · my',     col: '#F4C300' },
+      { k: 'O', name: 'pink',   ex: 'long o: boat · snow · bone · go',     col: '#EC5FA4' },
+      { k: 'J', name: 'purple', ex: 'long u: cute · few · rescue',         col: '#7B3FA0' },
+      { k: 'U', name: 'blue',   ex: 'oo: moon · blue · flute · to',        col: '#1F6FD1' },
+      { k: 'X', name: 'brown',  ex: 'ow: cow · out · house',               col: '#8B5A2B' },
+    ],
+    silentName: 'white', trickyName: 'gold', plainName: 'black',
+  },
+  mine: {
+    label: 'My colours', paper: '#FFFDF8',
+    groups: null,   // filled from CATS below
+    silentName: 'silent', trickyName: 'tricky', plainName: 'plain',
+  },
+};
+SCHEMES.mine.groups = CATS;
+
 const SPECIAL = [
   { k: 'S', name: 'silent', ex: 'knee · lamb · write · have' },
   { k: 'T', name: 'tricky', ex: 'said · was · the · come' },
@@ -197,8 +231,8 @@ const SPECIAL = [
 
 // Whole-word spellings. Segments split by |, category after a colon.
 const DICT = {
-  'the': 'th|e:T', 'a': 'a', 'i': 'i:I', 'to': 't|o:T', 'do': 'd|o:T', 'into': 'i|n|t|o:T', 'onto': 'o|n|t|o:T',
-  'today': 't|o:T|d|ay:A', 'of': 'o|f:T', 'off': 'o|ff', 'said': 's|ai:T|d', 'says': 's|ay:T|s',
+  'the': 'th|e:T', 'a': 'a', 'i': 'i:I', 'to': 't|o:U', 'do': 'd|o:U', 'into': 'i|n|t|o:U', 'onto': 'o|n|t|o:U',
+  'today': 't|o:U|d|ay:A', 'of': 'o|f:T', 'off': 'o|ff', 'said': 's|ai:T|d', 'says': 's|ay:T|s',
   'are': 'ar:R|e:S', 'were': 'w|er:V|e:S', 'there': 'th|ere:Z', 'where': 'wh|ere:Z', 'here': 'h|ere:Q',
   'was': 'w|a:T|s', 'you': 'y|ou:U', 'your': 'y|our:W', 'yours': 'y|our:W|s', 'they': 'th|ey:A', 'their': 'th|eir:Z',
   'be': 'b|e:E', 'he': 'h|e:E', 'me': 'm|e:E', 'we': 'w|e:E', 'she': 'sh|e:E',
@@ -224,7 +258,7 @@ const DICT = {
   'does': 'd|oe:T|s', 'goes': 'g|oe:O|s', 'shoe': 'sh|oe:U', 'shoes': 'sh|oe:U|s',
   'both': 'b|o:O|th', 'only': 'o:O|n|l|y:E', 'over': 'o:O|v|er:V', 'open': 'o:O|p|e|n', 'ocean': 'o:O|c:T|ea:T|n',
   'christmas': 'ch:T|r|i|s|t:S|m|a|s', 'wednesday': 'w|e|d:S|n|e:S|s|d|ay:A', 'climb': 'c|l|i:I|m|b:S',
-  'unicorn': 'u:U|n|i|c|or:W|n', 'unicorns': 'u:U|n|i|c|or:W|n|s', 'music': 'm|u:U|s|i|c', 'table': 't|a:A|b|le',
+  'unicorn': 'u:J|n|i|c|or:W|n', 'unicorns': 'u:J|n|i|c|or:W|n|s', 'music': 'm|u:J|s|i|c', 'use': 'u:J|s|e:J', 'used': 'u:J|s|e:J|d', 'table': 't|a:A|b|le',
   'baby': 'b|a:A|b|y:E', 'lady': 'l|a:A|d|y:E', 'tiger': 't|i:I|g|er:V', 'paper': 'p|a:A|p|er:V',
   'butterfly': 'b|u|tt|er:V|f|l|y:I', 'mr': 'm|r', 'mrs': 'm|r|s', 'oh': 'o:O|h:S', 'ok': 'o:O|k', 'hello': 'h|e|ll|o:O',
   'eight': 'eigh:A|t', 'height': 'h|eigh:I|t', 'machine': 'm|a|ch:T|i:E|n|e:E', 'police': 'p|o|l|i:E|c|e:E',
@@ -251,6 +285,8 @@ const A_T     = set('want wants wanted what wash washed washing watch watched wa
 const POST_O  = set('most post host ghost almost postman postcard posted');
 
 const isV = ch => !!ch && 'aeiou'.includes(ch);
+// long u: 'yoo' (cute, few, rescue) unless after r, l, j, ch, sh, s (blue, flute, grew, chew, june)
+const yoo = (w, i) => (i === 0 || !/(r|l|j|ch|sh|s)$/.test(w.slice(0, i))) ? 'J' : 'U';
 const hasV = s => /[aeiou]/.test(s);
 const stems = w => [w, w.replace(/(es|s|ed|ing|ers|er|y|ly)$/, '')];
 const inSet = (S, w) => stems(w).some(x => S.has(x));
@@ -360,8 +396,8 @@ function rules(w) {
       const short = (nx(2) === 'k' && !/spook/.test(w)) || inSet(OO_SHORT, w);
       push('oo', short ? 'u' : 'U'); continue;
     }
-    if (sw('ue')) { push('ue', 'U'); continue; }
-    if (sw('ew')) { push('ew', 'U'); continue; }
+    if (sw('ue')) { push('ue', yoo(w, i)); continue; }
+    if (sw('ew')) { push('ew', yoo(w, i)); continue; }
     if (sw('au')) { push('au', 'W'); continue; }
     if (sw('aw')) { push('aw', 'W'); continue; }
     // ---- 'a' before l ----
@@ -380,7 +416,7 @@ function rules(w) {
     if (isV(ch)) {
       const j = splitE(w, i);
       if (j > 0) {
-        const cat = { a: 'A', e: 'E', i: 'I', o: 'O', u: 'U' }[ch];
+        const cat = { a: 'A', e: 'E', i: 'I', o: 'O', u: yoo(w, i) }[ch];
         if (w[j + 1] === 'r') {                                       // later, paper, spider: long vowel + er
           push(ch, cat); push(w.slice(i, j), ''); push('er', 'V'); continue;
         }
@@ -449,7 +485,9 @@ Here is a bear sitting in a chair. Shall we go and play in the snow?
 
 The knight wrote a note to the queen and said, "Come and see the green dragon."`;
 
-let colours = Object.assign({}, ...CATS.map(c => ({ [c.k]: c.col })), store.get('colours', {}));
+let scheme = store.get('scheme', 'mp');
+const defaultColours = sc => Object.assign({}, ...SCHEMES[sc].groups.map(c => ({ [c.k]: c.col })));
+let colours = Object.assign(defaultColours(scheme), store.get('colours.' + scheme, {}));
 let fixes = store.get('fixes', {});         // { word: { segIndex: cat } }
 let scale = store.get('scale', 1);
 let soundButtons = store.get('sb', false);
@@ -459,9 +497,11 @@ const out = $('out'), arcs = $('arcs');
 
 function applyColours() {
   const r = document.documentElement.style;
-  CATS.forEach(c => r.setProperty('--c' + c.k, colours[c.k]));
+  CATS.forEach(c => r.setProperty('--c' + c.k, colours[c.k] || 'var(--ink)'));
+  document.body.className = scheme;
+  r.setProperty('--card', SCHEMES[scheme].paper);
 }
-function catColour(k) { return k && colours[k] ? colours[k] : null; }
+function catColour(k) { return k && CATS.some(c => c.k === k) ? 'var(--c' + k + ')' : null; }
 
 function segsFor(word) {
   const segs = analyseWord(word);
@@ -558,20 +598,27 @@ function applyView() {
 function buildKey() {
   const g = $('keyGrid');
   g.innerHTML = '';
-  CATS.forEach(c => {
+  const sch = SCHEMES[scheme];
+  const sel = document.createElement('div');
+  sel.className = 'schemes';
+  sel.innerHTML = Object.entries(SCHEMES).map(([k, v]) => `<button class="tb${k === scheme ? ' on' : ''}" data-s="${k}">${v.label}</button>`).join('');
+  sel.onclick = e => { const b = e.target.closest('button'); if (!b) return; setScheme(b.dataset.s); };
+  g.appendChild(sel);
+  sch.groups.forEach(c => {
     const d = document.createElement('div');
     d.className = 'key';
     d.innerHTML = `<input type="color" value="${colours[c.k]}" aria-label="${c.name} colour"><span class="kn" style="color:var(--c${c.k})">${c.name}</span><span class="ke">${c.ex}</span>`;
     d.querySelector('input').addEventListener('input', e => {
-      colours[c.k] = e.target.value; store.set('colours', colours); applyColours(); requestAnimationFrame(drawArcs);
+      colours[c.k] = e.target.value; store.set('colours.' + scheme, colours); applyColours(); requestAnimationFrame(drawArcs);
     });
     g.appendChild(d);
   });
   SPECIAL.forEach(c => {
     const d = document.createElement('div');
     d.className = 'key';
-    const sty = c.k === 'S' ? 'color:var(--silent);background:#F6F1E6' : c.k === 'T' ? 'background:var(--tricky-bg)' : 'background:#F6F1E6';
-    d.innerHTML = `<span class="sw" style="${sty}">${c.k === 'S' ? 'k' : c.k === 'T' ? 'ai' : 'b'}</span><span class="kn" style="font-size:20px">${c.name}</span><span class="ke">${c.ex}</span>`;
+    const nm = c.k === 'S' ? sch.silentName : c.k === 'T' ? sch.trickyName : sch.plainName;
+    const ex = c.k === '' && scheme === 'mp' ? 'everything else, incl. ar, or, ur, er, oi, air' : c.ex;
+    d.innerHTML = `<span class="sw g ${c.k}" style="background:#F6F1E6">${c.k === 'S' ? 'k' : c.k === 'T' ? 'ai' : 'b'}</span><span class="kn" style="font-size:20px">${nm}</span><span class="ke">${ex}</span>`;
     g.appendChild(d);
   });
 }
@@ -583,10 +630,12 @@ function openPop(el) {
   closePop();
   picked = el; el.classList.add('picked');
   const word = el.dataset.word, cur = el.dataset.cat;
-  const opts = CATS.map(c => `<button class="opt${c.k === cur ? ' cur' : ''}" data-k="${c.k}" style="color:var(--c${c.k})">${c.name}<small>${c.ex.split(' · ')[0].replace('short oo: ', '')}</small></button>`).join('')
-    + `<button class="opt${cur === '' ? ' cur' : ''}" data-k="">abc<small>plain</small></button>`
-    + `<button class="opt${cur === 'S' ? ' cur' : ''}" data-k="S" style="color:var(--silent)">abc<small>silent</small></button>`
-    + `<button class="opt${cur === 'T' ? ' cur' : ''}" data-k="T" style="background:var(--tricky-bg)">abc<small>tricky</small></button>`;
+  const sch = SCHEMES[scheme];
+  const lbl = c => scheme === 'mp' ? c.ex.split(': ')[0] : c.ex.split(' · ')[0].replace('short oo: ', '');
+  const opts = sch.groups.map(c => `<button class="opt${c.k === cur ? ' cur' : ''}" data-k="${c.k}"><span class="g" style="color:var(--c${c.k})">${scheme === 'mp' ? c.ex.split(': ')[1].split(' · ')[0] : c.name}</span><small>${scheme === 'mp' ? c.name + ' · ' + lbl(c) : lbl(c)}</small></button>`).join('')
+    + `<button class="opt${cur === '' || !sch.groups.some(c => c.k === cur) && !'ST'.includes(cur) ? ' cur' : ''}" data-k="">abc<small>${sch.plainName}</small></button>`
+    + `<button class="opt${cur === 'S' ? ' cur' : ''}" data-k="S"><span class="g S">abc</span><small>${sch.silentName}</small></button>`
+    + `<button class="opt${cur === 'T' ? ' cur' : ''}" data-k="T"><span class="g T">abc</span><small>${sch.trickyName}</small></button>`;
   pop.innerHTML = `<div class="ph">“<b>${el.dataset.text}</b>” in <b>${word}</b> sounds like…</div><div class="opts">${opts}</div>
     <div class="prow"><button data-act="reset">Undo fixes for “${word}”</button><button data-act="close">Close</button></div>`;
   pop.classList.add('on'); scrim.classList.add('on');
@@ -623,7 +672,12 @@ $('bSB').onclick = () => { soundButtons = !soundButtons; store.set('sb', soundBu
 $('bSmall').onclick = () => { scale = Math.max(0.6, +(scale - 0.15).toFixed(2)); store.set('scale', scale); applyView(); };
 $('bBig').onclick = () => { scale = Math.min(2.2, +(scale + 0.15).toFixed(2)); store.set('scale', scale); applyView(); };
 $('bPrint').onclick = () => window.print();
-$('bResetCols').onclick = () => { colours = Object.assign({}, ...CATS.map(c => ({ [c.k]: c.col }))); store.set('colours', {}); applyColours(); buildKey(); requestAnimationFrame(drawArcs); };
+$('bResetCols').onclick = () => { colours = defaultColours(scheme); store.set('colours.' + scheme, {}); applyColours(); buildKey(); requestAnimationFrame(drawArcs); };
+function setScheme(sc) {
+  scheme = sc; store.set('scheme', sc);
+  colours = Object.assign(defaultColours(sc), store.get('colours.' + sc, {}));
+  applyColours(); buildKey(); render();
+}
 $('bResetFix').onclick = () => { fixes = {}; store.set('fixes', fixes); render(); };
 addEventListener('resize', () => requestAnimationFrame(drawArcs));
 addEventListener('beforeprint', drawArcs);
