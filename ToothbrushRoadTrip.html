@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <!-- code generated for D. Gallichan by Claude, date: 23/11/26 -->
+<!-- 09/12/26: picker is one tap for the car and one for the colour, each locked in; brushing then starts -->
 <!-- 01/12/26: separate car-picker screen showing all cars and colours at once -->
 <!-- 29/11/26: final 10 s countdown with pips instead of speed-up; no pinch zoom -->
 <!-- updated 24/11/26: faster brush, four car-themed soundtracks; 25/11/26: choose your car, brush handle points across the mouth, roadster driver faces forwards -->
@@ -96,13 +97,17 @@
   /* car picker screen */
   #chooser { gap: 3vmin; }
   .carGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 28vmin)); gap: 2.4vmin; }
-  @media (orientation: portrait) { .carGrid { grid-template-columns: repeat(2, minmax(0, 40vw)); } .swatches { max-width: 72vw; } }
+  @media (orientation: portrait) { .carGrid { grid-template-columns: repeat(2, minmax(0, 40vw)); } #chooser .swatches { max-width: 72vw; } }
   .carCard { background: #fff; border: none; border-radius: 3vmin; padding: 1.2vmin 2vmin; box-shadow: 0 .8vmin 0 var(--line); cursor: pointer; transition: transform .15s; }
   .carCard svg { width: 100%; height: auto; overflow: visible; display: block; }
   .carCard.sel { box-shadow: 0 0 0 .8vmin var(--red); transform: scale(1.05); }
   .swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 2vmin; max-width: 92vw; }
   .swatch { width: 9vmin; height: 9vmin; min-width: 44px; min-height: 44px; border-radius: 50%; border: .6vmin solid #fff; box-shadow: 0 .6vmin 0 var(--line); cursor: pointer; padding: 0; transition: transform .15s; }
   .swatch.sel { box-shadow: 0 0 0 .7vmin var(--red); transform: scale(1.15); }
+  .carCard.out, .swatch.out { opacity: .2; pointer-events: none; transform: scale(.9); }
+  .swatches.wait { opacity: .35; pointer-events: none; }
+  .carCard.locked, .swatch.locked { position: relative; pointer-events: none; }
+  .carCard.locked::after, .swatch.locked::after { content: '🔒'; position: absolute; right: -1.5vmin; top: -1.5vmin; font-size: clamp(18px, 4vmin, 34px); }
   #chooser .play { width: 18vmin; height: 18vmin; min-width: 90px; min-height: 90px; }
   #start .bigCar { cursor: pointer; }
   .picker { display: flex; align-items: center; gap: 2vmin; flex-shrink: 0; }
@@ -252,7 +257,7 @@
 
 <!-- ============ CAR PICKER ============ -->
 <section id="chooser" class="screen">
-  <h1>Pick your <span>car</span></h1>
+  <h1 id="chooserTitle">Pick your <span>car</span></h1>
   <div class="carGrid" id="carGrid"></div>
   <div class="swatches" id="swatches"></div>
   <div class="btnrow">
@@ -359,7 +364,7 @@
     <button class="wide warn" id="mStop">Stop brushing (no car)</button>
     <button class="wide" id="mClear">Clear garage</button>
     <button class="wide primary" id="mClose">Done</button>
-    <p class="note">The time is split into four equal parts: top left, top right, bottom right, bottom left. The car reaches a chequered flag (with a toot and a chime) each time it's time to move on, and the arrow shows where. Children pick a soundtrack (racing, road trip, country or beach van) with the round music buttons on the start screen; tapping one plays a short preview. Children choose their car on the start screen (tapping the car or the 🎨 button opens a picker showing every car and colour; its ▶ starts brushing straight away). Each finished brush parks that car in the garage, saved on this device only. The screen is kept awake while brushing where the browser allows it.</p>
+    <p class="note">The time is split into four equal parts: top left, top right, bottom right, bottom left. The car reaches a chequered flag (with a toot and a chime) each time it's time to move on, and the arrow shows where. Children pick a soundtrack (racing, road trip, country or beach van) with the round music buttons on the start screen; tapping one plays a short preview. Children choose their car on the start screen (tapping the car or the 🎨 button opens a picker showing every car and colour: one tap picks the car, one tap picks the colour, each is locked in until that brush is finished or stopped, and brushing then starts by itself). Each finished brush parks that car in the garage, saved on this device only. The screen is kept awake while brushing where the browser allows it.</p>
   </div>
 </div>
 
@@ -888,31 +893,42 @@ let run = null, tickTimer = null, cdTimer = null;
 const CAR_TYPE_LIST = Object.keys(CAR_TYPES);
 let nextCar = store.get('crt.car', null);
 if (!nextCar || !CAR_TYPES[nextCar.type] || !CAR_COLOURS.includes(nextCar.color)) nextCar = randomCar();
+// one tap for the car, one tap for the colour: each is locked in once chosen, then brushing starts
+let chooserLock = { type: false, color: false };
 function renderChooser() {
   const grid = $('#carGrid'); grid.innerHTML = '';
   CAR_TYPE_LIST.forEach(type => {
-    const b = document.createElement('button');
-    b.className = 'carCard' + (type === nextCar.type ? ' sel' : '');
+    const b = document.createElement('button'), mine = type === nextCar.type;
+    b.className = 'carCard' + (chooserLock.type ? (mine ? ' sel locked' : ' out') : '');
     b.setAttribute('aria-label', type);
     const sv = mk('svg', { viewBox: '-6 -70 132 78' }); drawCar(sv, type, nextCar.color, false); b.appendChild(sv);
     b.onclick = () => pickCar({ type });
     grid.appendChild(b);
   });
   const sw = $('#swatches'); sw.innerHTML = '';
+  sw.classList.toggle('wait', !chooserLock.type);
   CAR_COLOURS.forEach(color => {
-    const b = document.createElement('button');
-    b.className = 'swatch' + (color === nextCar.color ? ' sel' : '');
+    const b = document.createElement('button'), mine = color === nextCar.color;
+    b.className = 'swatch' + (chooserLock.color ? (mine ? ' sel locked' : ' out') : '');
     b.style.background = color; b.setAttribute('aria-label', 'colour ' + color);
     b.onclick = () => pickCar({ color });
     sw.appendChild(b);
   });
+  $('#chooserTitle').innerHTML = !chooserLock.type ? 'Pick your <span>car</span>' : !chooserLock.color ? 'Now pick a <span>colour</span>' : 'Off we <span>go!</span>';
 }
 function pickCar(change) {
+  if (change.type) { if (chooserLock.type) return; chooserLock.type = true; }
+  if (change.color) { if (!chooserLock.type || chooserLock.color) return; chooserLock.color = true; }
   nextCar = { ...nextCar, ...change };
   store.set('crt.car', nextCar);
   renderChooser();
-  ensureAudio(); if (ac) voice(change.type ? 523 : 659, ac.currentTime, 0.18, { vol: 0.08 });
+  ensureAudio();
+  if (change.color) {
+    if (ac) horn(ac.currentTime);
+    setTimeout(() => { if (current === 'chooser') { paintCar('#startCar', nextCar); startBrushing(); } }, 1100);
+  } else if (ac) voice(523, ac.currentTime, 0.18, { vol: 0.08 });
 }
+function unlockChooser() { chooserLock = { type: false, color: false }; }
 function openChooser() { renderChooser(); show('chooser'); }
 function closeChooser() { paintCar('#startCar', nextCar); show('start'); }
 
@@ -993,6 +1009,7 @@ function schedulePips(endPerf) {
 function stopPips() { if (run && run.pips) run.pips.forEach(o => { try { o.stop(); } catch (e) {} }); $('#final').classList.remove('on'); }
 
 function finish() {
+  unlockChooser();
   for (let z = 0; z < 3; z++) completeZone(z, true);
   completeZone(3, true);
   run.done = true;
@@ -1022,6 +1039,7 @@ function finish() {
 }
 
 function stopBrushing() {
+  unlockChooser();
   clearTimeout(cdTimer); clearInterval(tickTimer);
   stopPips();
   $('#lights').classList.remove('on');
