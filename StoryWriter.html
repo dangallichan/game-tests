@@ -46,7 +46,7 @@
   header { flex: none; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); }
   .row { display: flex; align-items: center; gap: 8px; max-width: 1180px; margin: 0 auto; }
   .tb { height: 48px; min-width: 50px; padding: 0 12px; border-radius: 14px; background: #fff; box-shadow: 0 4px 0 var(--desk-deep); display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; user-select: none; -webkit-user-select: none; white-space: nowrap; }
-  .tb:hover { background: #F3FBFD; }
+  @media (hover: hover) { .tb:hover { background: #F3FBFD; } }
   .tb:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--desk-deep); }
   .tb[aria-pressed="true"] { background: var(--sun); box-shadow: 0 4px 0 var(--sun-deep); }
   .tb:disabled { opacity: .45; cursor: default; }
@@ -62,7 +62,7 @@
   /* Crayons stand behind the page; the one in use pops up */
   #crayons { gap: 3px; padding: 0; align-self: flex-end; overflow: hidden; overflow: clip; }
   .crayon { width: 40px; height: 62px; padding: 0; background: none; transform: translateY(16px); transition: transform .15s; }
-  .crayon:hover { transform: translateY(10px); }
+  @media (hover: hover) { .crayon:hover { transform: translateY(10px); } }
   .crayon[aria-pressed="true"] { transform: translateY(0); }
   .crayon:focus-visible { outline-offset: -3px; }
   @media (prefers-reduced-motion: reduce) { .crayon { transition: none; } }
@@ -78,7 +78,7 @@
   #stickers { position: fixed; z-index: 5; right: 10px; top: 64px; width: 436px; max-width: calc(100vw - 20px); max-height: calc(100vh - 80px); overflow: auto; background: #fff; border-radius: 18px; padding: 10px; box-shadow: 0 6px 0 var(--desk-deep), 0 10px 30px rgba(20,60,80,.35); display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
   #stickers[hidden] { display: none; }
   #stickers button { height: 50px; font-size: 30px; line-height: 1; padding: 0; background: none; border-radius: 10px; }
-  #stickers button:hover { background: #E4F4F8; }
+  @media (hover: hover) { #stickers button:hover { background: #E4F4F8; } }
 
   dialog { border: 0; padding: 0; color: inherit; font-family: var(--ui); }
   dialog::backdrop { background: rgba(25,60,75,.5); }
@@ -89,14 +89,14 @@
   #cards { flex: 1; overflow-y: auto; padding: 8px 16px 30px; width: 100%; max-width: 1212px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; align-content: start; }
   .card { position: relative; }
   .open { display: block; width: 100%; padding: 0; text-align: left; background: #fff; border-radius: 10px; box-shadow: 0 5px 0 var(--desk-deep); overflow: hidden; }
-  .open:hover { transform: translateY(-3px); }
+  @media (hover: hover) { .open:hover { transform: translateY(-3px); } }
   .thumb { height: 130px; overflow: hidden; position: relative; }
   .thumb .ink { width: 250%; padding: 26px 34px; transform: scale(.4); transform-origin: 0 0; pointer-events: none; }
   .meta { padding: 8px 60px 10px 14px; border-top: 2px solid #E4F0F3; min-height: 62px; }
   .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .when { font-size: 14px; color: var(--soft); }
   .act { position: absolute; right: 8px; bottom: 7px; width: 48px; height: 48px; border-radius: 12px; background: #E4F4F8; display: grid; place-items: center; }
-  .act:hover { background: #CDE9F0; }
+  @media (hover: hover) { .act:hover { background: #CDE9F0; } }
   .new { min-height: 192px; border-radius: 10px; background: var(--sun); box-shadow: 0 5px 0 var(--sun-deep); font-weight: 700; font-size: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
   .none { grid-column: 1/-1; font-size: 20px; text-align: center; padding: 40px 0; }
 
@@ -123,15 +123,15 @@
     #tools { padding-top: 6px; gap: 2px 10px; }
     .grp { gap: 4px; padding-bottom: 5px; }
     header .font { width: 41px; font-size: 19px; }
-    #crayons { gap: 0; }
-    .crayon { width: 37px; height: 46px; transform: translateY(9px); }
-    .crayon:hover { transform: translateY(9px); }
-    .crayon svg { width: 37px; height: 57px; }
+    #crayons { gap: 0; flex: 1 1 340px; max-width: 460px; justify-content: space-between; }
+    .crayon { width: 38px; height: 54px; transform: translateY(9px); }
+    @media (hover: hover) { .crayon:hover { transform: translateY(9px); } }
+    .crayon svg { width: 38px; height: 59px; }
     #editor { padding: 12px 14px 40px; }
     #stickers { top: 48px; }
   }
   @media print {
-    html, body, main { height: auto; overflow: visible; display: block; background: #fff; }
+    html, body, main { position: static !important; height: auto !important; overflow: visible; display: block; background: #fff; }
     header, #stickers, #toast, dialog { display: none !important; }
     main { padding: 0; }
     #page { max-width: none; display: block; }
@@ -207,7 +207,8 @@ let pen = { ...DEFAULT };      // what the toolbar shows
 let held = {};                 // pens picked up but not used yet: these win over the text the caret is moved to
 let rainbow = false, hue = 0;
 
-const exec = (c, v) => { document.execCommand('styleWithCSS', false, false); return document.execCommand(c, false, v); };
+let ours = false;              // WebKit (every iPhone browser) announces our own restyling as a beforeinput event: don't block it
+const exec = (c, v) => { ours = true; try { document.execCommand('styleWithCSS', false, false); return document.execCommand(c, false, v); } finally { ours = false; } };
 const inEditor = () => { const s = getSelection(); return s.rangeCount && ed.contains(s.anchorNode) && ed.contains(s.focusNode); };
 const CMD = { face: 'fontName', size: 'fontSize', color: 'foreColor' };
 
@@ -358,7 +359,18 @@ function changed() {
   saveSoon();
 }
 const nextHue = () => { hue++; pen.color = held.color = RAINBOW[hue % RAINBOW.length]; applyHeld(); paintTools(); };
+let want = null;
+function checkPens(n) {        // if the browser forgot the pens that were picked up, restyle the letters just typed
+  const s = getSelection(); if (!want || !n || !inEditor() || !s.isCollapsed) return;
+  const st = styleAt(s.focusNode), wrong = Object.keys(want).filter(k => st[k] !== want[k]);
+  if (!wrong.length) return;
+  const at = toIndex(s.focusNode, s.focusOffset);
+  for (const k of wrong) { select(at - n, at); restyle(k, want[k]); }
+  select(at, at);
+}
 ed.addEventListener('input', e => {
+  if (ours) return;
+  if (e.inputType === 'insertText' && !e.isComposing) checkPens((e.data || '').length);
   changed();
   if (/^insert/.test(e.inputType) && e.inputType !== 'insertParagraph') held = rainbow ? { color: pen.color } : {};
   if (/^delete/.test(e.inputType) && isEmpty()) { held = { ...pen }; applyHeld(); }   // empty page: keep the same pens
@@ -369,7 +381,8 @@ ed.addEventListener('input', e => {
 ed.addEventListener('compositionend', () => { if (rainbow) setTimeout(nextHue); });
 ed.addEventListener('beforeinput', e => {
   if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') { e.preventDefault(); travel(e.inputType === 'historyUndo'); }
-  if (/^format(?!Bold)/.test(e.inputType)) e.preventDefault();
+  if (!ours && /^format(?!Bold)/.test(e.inputType)) e.preventDefault();
+  want = e.inputType === 'insertText' && !e.isComposing ? { ...held } : null;
 });
 
 /* ---------- Choose, copy and paste ---------- */
@@ -714,6 +727,37 @@ const crayon = fill => `<svg width="40" height="62" viewBox="0 0 40 62"><path d=
 for (const [c, l] of COLOURS) tool('crayons', 'crayon', 'color', c, l).innerHTML = crayon(c);
 tool('crayons', 'crayon', 'color', 'rainbow', 'Rainbow').innerHTML = '<svg width="0" height="0" style="position:absolute"><linearGradient id="rb" x2="1" y2="0">' + RAINBOW.map((c, i) => `<stop offset="${i / 6}" stop-color="${c}"/>`).join('') + '</linearGradient></svg>' + crayon('url(#rb)');
 document.addEventListener('mousedown', e => { if (e.target.closest('.keep')) e.preventDefault(); });   // buttons must not steal the caret
+
+/* Fingers: act as soon as the finger lifts. A touch anywhere in the crayon row, or just below it, counts for the nearest crayon. */
+let touch = null;
+const crayonAt = (x, y) => {
+  const r = $('crayons').getBoundingClientRect();
+  if (x < r.left - 12 || x > r.right + 12 || y < r.top - 4 || y > r.bottom + 6) return null;
+  return [...$('crayons').children].sort((a, b) => { const d = e => { const q = e.getBoundingClientRect(); return Math.abs(q.left + q.width / 2 - x); }; return d(a) - d(b); })[0];
+};
+document.addEventListener('touchstart', e => {
+  const t = e.changedTouches[0], over = document.querySelector('dialog[open]') || e.target.closest('#stickers');
+  const b = e.touches.length === 1 && ((!over && crayonAt(t.clientX, t.clientY)) || e.target.closest('.keep'));
+  touch = b ? { b, x: t.clientX, y: t.clientY, slack: e.target.closest('#stickers') ? 10 : 28 } : null;
+  if (b) { const s = getSelection(); grab = inEditor() && !s.isCollapsed ? s.getRangeAt(0).cloneRange() : null; }
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  const t = e.changedTouches[0], q = touch; touch = null;
+  if (!q || Math.hypot(t.clientX - q.x, t.clientY - q.y) > q.slack || !e.cancelable) return;
+  e.preventDefault();          // no follow-up mouse events, so the caret stays where it is
+  const s = getSelection(); if (inEditor() && !s.isCollapsed) grab = null;
+  q.b.click();
+}, { passive: false });
+document.addEventListener('touchcancel', () => { touch = null; });
+
+/* iPhone: the keyboard covers the page rather than shrinking it, which slides the crayons away. Fit to what is visible. */
+const vv = window.visualViewport;
+function fit() {
+  if (!vv || vv.scale > 1.05) return;
+  const covered = innerHeight - vv.height > 80;
+  document.body.style.cssText = covered ? `position:fixed;left:0;right:0;top:${vv.offsetTop}px;height:${vv.height}px` : '';
+}
+if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
 
 let toastT = 0;
 function toast(msg, ms = 2500) {
