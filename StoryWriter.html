@@ -8,7 +8,8 @@
      Comic Neue (Copyright 2014 The Comic Neue Project Authors), Andika (Copyright 2004-2022 SIL International),
      Courier Prime (Copyright 2015 The Courier Prime Project Authors), Lilita One (Copyright 2011 Juan Montoreano). -->
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="only light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#BFE3EC">
@@ -33,7 +34,7 @@
   .ink b { font-weight: 700; }
 </style>
 <style>
-  :root { --desk: #BFE3EC; --desk-deep: #8FC6D4; --ink: #2B2A3A; --soft: #4C5B6B; --sun: #FFC93C; --sun-deep: #D29A12; --ui: "Story Clear", system-ui, sans-serif; }
+  :root { color-scheme: only light; --desk: #BFE3EC; --desk-deep: #8FC6D4; --ink: #2B2A3A; --soft: #4C5B6B; --sun: #FFC93C; --sun-deep: #D29A12; --ui: "Story Clear", system-ui, sans-serif; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
   body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--desk); color: var(--ink); font-family: var(--ui); font-size: 18px; touch-action: manipulation; }
@@ -69,6 +70,8 @@
   main { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px; }
   #page { max-width: 1000px; min-height: 100%; margin: 0 auto; background: #fff; display: flex; flex-direction: column; border-radius: 6px 6px 0 0; }
   #printTitle { display: none; }
+  /* chosen words keep their own colour, so a new colour shows straight away */
+  #editor::selection, #editor *::selection { background: #FFE38A; color: currentColor; }
   #editor { flex: 1; outline: none; padding: 26px clamp(20px, 5vw, 60px) 90px; position: relative; caret-color: var(--pen, #2B2A3A); cursor: text; }
   #editor.empty::before { content: "Once upon a time…"; position: absolute; color: #8A93A0; pointer-events: none; }
 
@@ -109,6 +112,24 @@
 
   @media (max-width: 900px) { .lbl { display: none; } }
   @media (max-width: 720px) { header .row:first-child { flex-wrap: wrap; justify-content: space-between; } #title { order: -2; flex: 1 1 calc(100% - 80px); } #saved { order: -1; } }
+  /* phones */
+  @media (max-width: 560px), (max-height: 430px) {
+    header { padding: 5px 6px 0; }
+    .row { gap: 3px 4px; } .edit { gap: 4px; }
+    header .tb { height: 38px; min-width: 0; width: 35px; padding: 0; border-radius: 10px; box-shadow: 0 3px 0 var(--desk-deep); }
+    header .tb[aria-pressed="true"] { box-shadow: 0 3px 0 var(--sun-deep); }
+    header .tb svg { width: 23px; height: 23px; }
+    #title { height: 36px; font-size: 18px; border-radius: 10px; }
+    #tools { padding-top: 6px; gap: 2px 10px; }
+    .grp { gap: 4px; padding-bottom: 5px; }
+    header .font { width: 41px; font-size: 19px; }
+    #crayons { gap: 0; }
+    .crayon { width: 37px; height: 46px; transform: translateY(9px); }
+    .crayon:hover { transform: translateY(9px); }
+    .crayon svg { width: 37px; height: 57px; }
+    #editor { padding: 12px 14px 40px; }
+    #stickers { top: 48px; }
+  }
   @media print {
     html, body, main { height: auto; overflow: visible; display: block; background: #fff; }
     header, #stickers, #toast, dialog { display: none !important; }
@@ -190,10 +211,12 @@ const exec = (c, v) => { document.execCommand('styleWithCSS', false, false); ret
 const inEditor = () => { const s = getSelection(); return s.rangeCount && ed.contains(s.anchorNode) && ed.contains(s.focusNode); };
 const CMD = { face: 'fontName', size: 'fontSize', color: 'foreColor' };
 
+const hex = c => { const m = /^rgba?\((\d+), ?(\d+), ?(\d+)/.exec(c); return m ? '#' + m.slice(1).map(n => (+n).toString(16).padStart(2, '0')).join('') : (c || '').toLowerCase(); };
 function styleAt(node) {
   const st = { ...DEFAULT }, seen = {};
   for (let n = node; n && n !== ed; n = n.parentNode) {
     if (n.nodeName === 'B') st.b = true;
+    if (n.style && n.style.color && !seen.color) { st.color = hex(n.style.color); seen.color = 1; }
     if (n.nodeName === 'FONT') for (const k of ['face', 'size', 'color'])
       if (!seen[k] && n.hasAttribute(k)) { st[k] = n.getAttribute(k).replace(/["']/g, ''); seen[k] = 1; }
   }
@@ -240,10 +263,10 @@ function pick(k, v) {
   pen[k] = v;
   if (some) {
     commit();
-    if (k === 'color' && rainbow) { paintRainbow(); rainbow = false; pen.color = '#2b2a3a'; }
-    else if (k === 'b') exec('bold'); else exec(CMD[k], v);
+    if (k === 'color' && rainbow) { paintRainbow(); flatten(); rainbow = false; pen.color = '#2b2a3a'; }
+    else restyle(k, v);
     delete held[k];
-    flatten(); changed(); commit(); pen = { ...styleAt(getSelection().focusNode) };
+    changed(); commit(); pen = { ...styleAt(getSelection().focusNode) };
   } else { held[k] = v; applyHeld(); }
   paintTools();
 }
@@ -366,6 +389,16 @@ function chosen() {            // the selection as [all lines, start, end]
   const a = toIndex(r.startContainer, r.startOffset), z = toIndex(r.endContainer, r.endOffset);
   return { lines, a: Math.max(1, a), from: place(lines, a), to: place(lines, z) };
 }
+function restyle(k, v) {       // done on the lines themselves, as browsers differ in how they restyle a selection
+  const { lines, from: [l1, o1], to: [l2, o2] } = chosen();
+  const r = getSelection().getRangeAt(0), a = toIndex(r.startContainer, r.startOffset), z = toIndex(r.endContainer, r.endOffset);
+  ed.innerHTML = render(lines.map((l, n) => {
+    if (n < l1 || n > l2) return l;
+    const from = n === l1 ? o1 : 0, to = n === l2 ? o2 : Infinity;
+    return [...cutRuns(l, 0, from), ...cutRuns(l, from, to).map(x => ({ ...x, st: { ...x.st, [k]: v } })), ...(to < Infinity ? cutRuns(l, to) : [])];
+  }));
+  select(a, z);
+}
 function grabLines() {
   const { lines, from: [l1, o1], to: [l2, o2] } = chosen();
   return l1 === l2 ? [cutRuns(lines[l1], o1, o2)] : [cutRuns(lines[l1], o1), ...lines.slice(l1 + 1, l2), cutRuns(lines[l2], 0, o2)];
@@ -473,6 +506,7 @@ function linesOf(root) {
           const f = (c.getAttribute('face') || '').replace(/["']/g, ''), z = c.getAttribute('size'), k = (c.getAttribute('color') || '').toLowerCase();
           if (isOne(FONTS, f)) s.face = f; if (isOne(SIZES, z)) s.size = z; if (isOne(COLOURS, k)) s.color = k;
         }
+        if (c.style && c.style.color && isOne(COLOURS, hex(c.style.color))) s.color = hex(c.style.color);
         const block = /^(DIV|P|H1|LI)$/.test(t);
         if (block && cur.length) end();
         walk(c, s);
