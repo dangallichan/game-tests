@@ -32,6 +32,12 @@
   .ink font[size="5"] { font-size: 28px; }
   .ink font[size="7"] { font-size: 46px; line-height: 1.3; }
   .ink b { font-weight: 700; }
+  /* gold and silver: a shiny gradient seen through the letters */
+  .ink font[color] { -webkit-text-fill-color: currentColor; }
+  .ink font[color="#b8860b"], .ink font[color="#7d8894"] { -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .ink font[color="#b8860b"] { background-image: linear-gradient(#a87400 25%, #e8b52a 50%, #8f6100 78%); }
+  .ink font[color="#7d8894"] { background-image: linear-gradient(#66717d 25%, #b3bdc7 50%, #566069 78%); }
+  @media print { .ink font[color] { background: none !important; -webkit-text-fill-color: currentColor !important; } }
 </style>
 <style>
   :root { color-scheme: only light; --desk: #BFE3EC; --desk-deep: #8FC6D4; --ink: #2B2A3A; --soft: #4C5B6B; --sun: #FFC93C; --sun-deep: #D29A12; --ui: "Story Clear", system-ui, sans-serif; }
@@ -60,8 +66,8 @@
   .font { font-size: 25px; font-weight: 400; padding: 0 10px; }
   .size { padding: 0; }
   /* Crayons stand behind the page; the one in use pops up */
-  #crayons { gap: 3px; padding: 0; align-self: flex-end; overflow: hidden; overflow: clip; }
-  .crayon { width: 40px; height: 62px; padding: 0; background: none; transform: translateY(16px); transition: transform .15s; }
+  #crayons { gap: 2px; padding: 0; align-self: flex-end; overflow: hidden; overflow: clip; }
+  .crayon { width: 34px; height: 62px; padding: 0; background: none; transform: translateY(16px); transition: transform .15s; }
   @media (hover: hover) { .crayon:hover { transform: translateY(10px); } }
   .crayon[aria-pressed="true"] { transform: translateY(0); }
   .crayon:focus-visible { outline-offset: -3px; }
@@ -72,6 +78,8 @@
   #printTitle { display: none; }
   /* chosen words keep their own colour, so a new colour shows straight away */
   #editor::selection, #editor *::selection { background: #FFE38A; color: currentColor; }
+  #editor font[color="#b8860b"]::selection, #editor font[color="#b8860b"] *::selection { color: #8a5f00; -webkit-text-fill-color: #8a5f00; }
+  #editor font[color="#7d8894"]::selection, #editor font[color="#7d8894"] *::selection { color: #5a6470; -webkit-text-fill-color: #5a6470; }
   #editor { flex: 1; outline: none; padding: 26px clamp(20px, 5vw, 60px) 90px; position: relative; caret-color: var(--pen, #2B2A3A); cursor: text; }
   #editor.empty::before { content: "Once upon a time…"; position: absolute; color: #8A93A0; pointer-events: none; }
 
@@ -124,9 +132,9 @@
     .grp { gap: 4px; padding-bottom: 5px; }
     header .font { width: 41px; font-size: 19px; }
     #crayons { gap: 0; flex: 1 1 340px; max-width: 460px; justify-content: space-between; }
-    .crayon { width: 38px; height: 54px; transform: translateY(9px); }
+    .crayon { width: 32px; height: 54px; transform: translateY(9px); }
     @media (hover: hover) { .crayon:hover { transform: translateY(9px); } }
-    .crayon svg { width: 38px; height: 59px; }
+    .crayon svg { width: 32px; height: 58px; }
     #editor { padding: 12px 14px 40px; }
     #stickers { top: 48px; }
   }
@@ -198,8 +206,10 @@ const ed = $('editor'), titleEl = $('title');
 /* ---------- The pens ---------- */
 const FONTS = [['Story Comic', 'Comic letters'], ['Story Clear', 'Clear letters'], ['Story Type', 'Typewriter letters'], ['Story Poster', 'Poster letters']];
 const SIZES = [['3', 'Small', 17], ['5', 'Middle', 25], ['7', 'Big', 36]];
-const COLOURS = [['#2b2a3a', 'Black'], ['#d62828', 'Red'], ['#c25400', 'Orange'], ['#1e7d34', 'Green'], ['#007c89', 'Turquoise'], ['#1565c0', 'Blue'], ['#7b2cbf', 'Purple'], ['#c2187a', 'Pink']];
-const RAINBOW = COLOURS.slice(1).map(c => c[0]);
+const COLOURS = [['#2b2a3a', 'Black'], ['#d62828', 'Red'], ['#c25400', 'Orange'], ['#1e7d34', 'Green'], ['#007c89', 'Turquoise'], ['#1565c0', 'Blue'], ['#7b2cbf', 'Purple'], ['#c2187a', 'Pink'], ['#b8860b', 'Gold'], ['#7d8894', 'Silver']];
+const METAL = { '#b8860b': ['#a87400', '#f0c23c', '#8f6100'], '#7d8894': ['#6b7682', '#bcc6cf', '#5a6470'] };
+const EMOJI = /(\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]*)/u;
+const RAINBOW = COLOURS.slice(1).map(c => c[0]).filter(c => !METAL[c]);
 const DEFAULT = { face: 'Story Comic', size: '5', color: '#2b2a3a', b: false };
 const STICKERS = [...'😀😂😍😎😴😱😡😭🐶🐱🐰🦊🐻🦁🐸🐵🦄🐉🦖🐙🐠🦋🐞🐝👑🏰🚀🚗🚂🚁⛵🚲🌈🌟🌙🌞🔥⛄🌳🌸🎈🎂🍕🍎🍌🍦🍓🍪⚽🎨🎵🎁💖👻🤖👽'];
 
@@ -372,7 +382,9 @@ ed.addEventListener('input', e => {
   if (ours) return;
   if (e.inputType === 'insertText' && !e.isComposing) checkPens((e.data || '').length);
   changed();
+  const metal = METAL[pen.color] && !e.isComposing && EMOJI.test(e.data || '') ? { ...pen } : null;
   if (/^insert/.test(e.inputType) && e.inputType !== 'insertParagraph') held = rainbow ? { color: pen.color } : {};
+  if (metal) { flatten(); held = metal; applyHeld(); }
   if (/^delete/.test(e.inputType) && isEmpty()) { held = { ...pen }; applyHeld(); }   // empty page: keep the same pens
   if (rainbow && !e.isComposing && /^insert/.test(e.inputType) && /\S/.test(e.data || '')) nextHue();
   if (e.inputType === 'insertParagraph' || (e.data && /\s$/.test(e.data) && !e.isComposing)) commit();
@@ -488,6 +500,7 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape') showStickers(false);
   if (document.activeElement !== ed) return;
+  if (!mod) showStickers(false);
   if (mod && k === 'z') { e.preventDefault(); travel(!e.shiftKey); }
   else if (mod && k === 'y') { e.preventDefault(); travel(false); }
   else if (mod && k === 'b') { e.preventDefault(); pick('b'); }
@@ -530,7 +543,8 @@ function linesOf(root) {
   if (cur.length) end();
   return lines;
 }
-const render = lines => lines.map(l => '<div>' + (l.map(({ st, text }) => {
+const plainEmoji = l => l.flatMap(x => METAL[x.st.color] ? x.text.split(EMOJI).filter(Boolean).map(text => ({ st: EMOJI.test(text) ? { ...x.st, color: DEFAULT.color } : x.st, text })) : [x]);
+const render = lines => lines.map(l => '<div>' + (plainEmoji(l).map(({ st, text }) => {
   let h = esc(text); if (st.b) h = `<b>${h}</b>`;
   const a = ['face', 'size', 'color'].filter(k => st[k] !== DEFAULT[k]).map(k => ` ${k}="${st[k]}"`).join('');
   return a ? `<font${a}>${h}</font>` : h;
@@ -723,9 +737,10 @@ function tool(box, cls, k, v, label) {
 for (const [f, l] of FONTS) { const b = tool('fonts', 'tb font', 'face', f, l); b.textContent = 'Abc'; b.style.fontFamily = `"${f}"`; }
 for (const [v, l, px] of SIZES) { const b = tool('sizes', 'tb size', 'size', v, l + ' letters'); b.textContent = 'A'; b.style.fontSize = px + 'px'; }
 tool('sizes', 'tb size', 'b', '1', 'Thick letters').innerHTML = '<span style="font:700 25px \'Story Comic\';-webkit-text-stroke:1.500px">B</span>';
-const crayon = fill => `<svg width="40" height="62" viewBox="0 0 40 62"><path d="M15.500 4.500q4.500-4 9 0L31 20H9z" fill="${fill}"/><path d="M6 19h28v43H6z" fill="${fill}"/><path d="M6 28h28v34H6z" fill="#fff" opacity=".28"/><path d="M6 32.500h28" stroke="#fff" stroke-width="2.500" opacity=".75"/></svg>`;
-for (const [c, l] of COLOURS) tool('crayons', 'crayon', 'color', c, l).innerHTML = crayon(c);
-tool('crayons', 'crayon', 'color', 'rainbow', 'Rainbow').innerHTML = '<svg width="0" height="0" style="position:absolute"><linearGradient id="rb" x2="1" y2="0">' + RAINBOW.map((c, i) => `<stop offset="${i / 6}" stop-color="${c}"/>`).join('') + '</linearGradient></svg>' + crayon('url(#rb)');
+const crayon = fill => `<svg width="34" height="62" viewBox="3 0 34 62"><path d="M15.500 4.500q4.500-4 9 0L31 20H9z" fill="${fill}"/><path d="M6 19h28v43H6z" fill="${fill}"/><path d="M6 28h28v34H6z" fill="#fff" opacity=".28"/><path d="M6 32.500h28" stroke="#fff" stroke-width="2.500" opacity=".75"/></svg>`;
+const shade = (id, cs) => `<svg width="0" height="0" style="position:absolute"><linearGradient id="${id}" x2="1" y2="0">${cs.map((c, i) => `<stop offset="${i / (cs.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient></svg>`;
+for (const [c, l] of COLOURS) tool('crayons', 'crayon', 'color', c, l).innerHTML = METAL[c] ? shade('m' + c.slice(1), METAL[c]) + crayon(`url(#m${c.slice(1)})`) : crayon(c);
+tool('crayons', 'crayon', 'color', 'rainbow', 'Rainbow').innerHTML = shade('rb', RAINBOW) + crayon('url(#rb)');
 document.addEventListener('mousedown', e => { if (e.target.closest('.keep')) e.preventDefault(); });   // buttons must not steal the caret
 
 /* Fingers: act as soon as the finger lifts. A touch anywhere in the crayon row, or just below it, counts for the nearest crayon. */
